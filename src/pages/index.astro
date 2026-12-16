@@ -1,7 +1,6 @@
 ---
 import Default from '../layouts/Default.astro';
 import { stats } from '../data/stats';
-import { hookGroupPages, hookDocUrl } from '../lib/hookDocs';
 import { getLatestRelease } from '../data/release';
 import { getPortableWorkflowNames } from '../lib/skillNames';
 import { getPlugin, RUNTIME_LABELS } from '../lib/plugins';
@@ -41,6 +40,18 @@ const jsonLd = {
     priceCurrency: 'USD',
   },
 };
+
+const installLinks = runtimes.map((id) => ({
+  id,
+  name: RUNTIME_LABELS[id],
+  href: id === 'claude-code' ? '/install/#claude-code' : `/install/${id}/`,
+  detail: id === 'claude-code' ? 'Full plugin: skills, agents, hooks' : `Skills edition, ${stats.skills} skills`,
+}));
+
+const before = `posts = Repo.all(Post)
+Enum.map(posts, &Repo.preload(&1, :comments))`;
+const after = `posts = Repo.all(Post)
+Repo.preload(posts, :comments)`;
 ---
 
 <Default
@@ -48,795 +59,386 @@ const jsonLd = {
   description={metaDescription}
 >
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-  <section class="hero">
-    <div class="wrap">
-      <div class="hero-grid">
-        <div>
-          <div class="eyebrow">
-            <span class="dot"></span>
-            <a href={releaseUrl} rel={releaseUrl.startsWith('http') ? 'noopener' : undefined}>{releaseTag}</a> · {runtimes.length} runtime editions
-          </div>
-          <h1 class="headline">
-            One Phoenix playbook. {runtimes.length} AI coding runtimes.
-          </h1>
-          <p class="lede">
-            <strong>Plausible Elixir is not idiomatic Phoenix.</strong> {stats.skills} skills for every runtime. Claude Code adds {stats.agents} specialist agents and {stats.hooks} enforcement hooks.
-          </p>
 
-          <div class="hero-cta">
-            <a class="btn-primary" href="/install/">
-              Choose your runtime
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </a>
-            <a class="btn-ghost" href="/catalog/">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-              Browse the catalog
-            </a>
-          </div>
-        </div>
-
-        <figure class="hero-proof">
-          <figcaption>Claude Code · safety gate example</figcaption>
-          <div class="proof-body">
-            <div class="proof-command"><span>Bash</span><code>mix ecto.reset</code></div>
-            <p class="proof-response"><samp>BLOCKED: Destructive database operation detected.</samp></p>
-          </div>
-          <p class="proof-note">In a project with <code>mix.exs</code>, the hook stops this command before it runs. <a href="/hooks/safety-gates/">Read the safety gate →</a></p>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <section class="band band-stats">
-    <div class="wrap">
-      <div class="stats numeric">
-        <a class="stat" href="/catalog/?type=skill&amp;plugin=elixir-phoenix"><div class="n">{stats.skills}</div><div class="lbl">Canonical skills</div></a>
-        <a class="stat" href="/catalog/?type=agent&amp;plugin=elixir-phoenix"><div class="n">{stats.agents}</div><div class="lbl">Claude Code agents</div></a>
-        <a class="stat" href="#workflow"><div class="n">{adaptedWorkflows}</div><div class="lbl">Workflows adapted</div></a>
-        <a class="stat" href="/iron-laws/"><div class="n">{stats.ironLaws}</div><div class="lbl">Iron Laws</div></a>
-        <a class="stat" href="/hooks/"><div class="n">{stats.hooks}</div><div class="lbl">Enforcement hooks</div></a>
-        <a class="stat" href="/hooks/"><div class="n">{stats.hookEvents}</div><div class="lbl">Lifecycle events</div></a>
-      </div>
-      <p class="stats-note">
-        Counts read from source at build time. See what gets used in <a href="/origin/">the origin story</a>, and how findable the wider Elixir ecosystem is to AI tools in <a href="/research/elixir-retrieval-gap/">the retrieval-gap study</a>.
-      </p>
-    </div>
-  </section>
-
-  <section class="band band-features">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>What changed in v3.</h2>
-        <p>The release is broader than renamed commands. Canonical skills are projected into native package shapes, core workflows are rewritten around each runtime’s tools, and unsupported Claude-only capabilities stay explicit.</p>
-      </div>
-
-      <div class="features">
-        <article class="feature feature--featured">
-          <span class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
-          </span>
-          <h3>{stats.skills} skills, generated {generatedEditions} ways</h3>
-          <p>Amp, Codex, Pi, OpenCode and DeepSeek Harness receive deterministic projections of the canonical Claude skills, including complete resource trees, non-Markdown files and executable modes.</p>
-          <ul class="feature-tags">
-            <li>Amp Agent Skills</li>
-            <li>Codex plugin</li>
-            <li>Pi package</li>
-            <li>OpenCode tree</li>
-            <li>dsh tree</li>
-          </ul>
-          <div class="meta">one source · golden snapshots · mode-aware drift checks</div>
-        </article>
-
-        <article class="feature feature--featured">
-          <span class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18"/><path d="M3 6h18"/><path d="M3 18h18"/></svg>
-          </span>
-          <h3>{adaptedWorkflows} workflows adapted, not merely renamed</h3>
-          <p>Each keeps its real contract—artifacts, read-only review, user gates, resumable progress and verification—with optional native workers and a complete sequential fallback.</p>
-          <ul class="feature-tags">
-            <li>investigate + review</li>
-            <li>plan + work</li>
-            <li>PR review + full</li>
-            <li>trace + audit + research</li>
-          </ul>
-          <div class="meta">portable overlays · no hidden parity claims</div>
-        </article>
-
-        <article class="feature">
-          <span class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
-          </span>
-          <h3>Claude orchestration stays native</h3>
-          <p>Claude Code remains the full plugin: {stats.agents} named agents, <a href="/hooks/">{stats.hooks} lifecycle hooks</a>, permission settings, root instructions and its specialist fan-out.</p>
-          <div class="meta">full canonical implementation</div>
-        </article>
-
-        <article class="feature">
-          <span class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
-          </span>
-          <h3>Client payloads are untrusted</h3>
-          <p>New LiveView guidance treats <code>phx-value-*</code>, form and hook payloads as user-controlled. Exposed IDs are not flaws by themselves; every event must authorize against server-side state.</p>
-          <div class="meta">client boundary · server-side authorization</div>
-        </article>
-
-        <article class="feature">
-          <span class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M9 4v16"/><path d="m12 12 2 2 3-4"/></svg>
-          </span>
-          <h3>Runtime-honest safety</h3>
-          <p>Generated targets never pretend Claude hooks or named agents are installed. Codex alone gains an optional, trust-gated destructive-command safeguard; other enforcement remains deferred.</p>
-          <div class="meta"><a href="/compatibility/">capability matrix →</a></div>
-        </article>
-
-        <article class="feature">
-          <span class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
-          </span>
-          <h3>Learned fixes become real skills</h3>
-          <p><code>/phx:learn-from-fix</code> can now save package-specific lessons as native personal or project skills, with locked-version lookup and safe shadowing checks.</p>
-          <div class="meta">package knowledge · personal or project scope</div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="band band-workflow" id="workflow">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>The portable workflow layer.</h2>
-        <p>These are the workflows v3 explicitly adapts across every generated runtime. Other skills still ship as useful domain guidance, but may retain Claude-specific orchestration references.</p>
-      </div>
-
-      <div class="workflow">
-        <ul>
-          <li>
-            <div>
-              <strong>Investigate + review</strong>
-              <p>Reproduce before fixing; review changed files without mutating them. Run independent tracks with native workers or sequentially.</p>
-            </div>
-            <a class="cmd-inline" href="/skills/investigate/">phx-investigate</a>
-          </li>
-          <li>
-            <div>
-              <strong>Plan + work</strong>
-              <p>Keep the canonical plan schema, scratchpad research, task checkboxes and resumable <code>progress.md</code>.</p>
-            </div>
-            <a class="cmd-inline" href="/skills/plan/">phx-plan</a>
-          </li>
-          <li>
-            <div>
-              <strong>PR review + full</strong>
-              <p>Preserve read-only triage, explicit mutation approval, bounded retries and the complete gated lifecycle.</p>
-            </div>
-            <a class="cmd-inline" href="/skills/pr-review/">phx-pr-review</a>
-          </li>
-          <li>
-            <div>
-              <strong>Trace + audit + research</strong>
-              <p>Use direct <code>mix xref</code>, five health tracks, and native web or HTTP tools with local-source fallbacks.</p>
-            </div>
-            <a class="cmd-inline" href="/skills/audit/">phx-audit</a>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="band band-hooks" id="hooks">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>The layer that doesn’t rely on being read.</h2>
-        <p>Skills and agents are instructions a model may or may not follow. Hooks are shell scripts that always run. Session analysis across 400 sessions measured <code>CLAUDE.md</code> prose rules firing <strong>~0% of the time</strong> — so anything that genuinely must happen moved out of prose and into {stats.hooks} auditable bash scripts across {stats.hookEvents} lifecycle events.</p>
-      </div>
-
-      <div class="hooks-grid">
-        <div class="term" aria-hidden="true">
-          <div class="term-head">
-            <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="title">PreToolUse · block-dangerous-ops</div>
-          </div>
-          <div class="term-body">
-            <div class="term-line"><span class="prompt">$</span><span class="cmd">git push --force</span></div>
-            <div class="term-out"><span class="warn">BLOCKED: Force push detected — this rewrites remote history.</span>
-If intentional, run manually outside Claude Code.
-<span class="dim">Safer alternative: git push --force-with-lease</span></div>
-          </div>
-        </div>
-
-        <ul class="hooks-list">
-          {hookGroupPages.map((group) => (
-            <li>
-              <a href={hookDocUrl(group.slug)}>
-                <strong>{group.navLabel}</strong>
-                <span class="ev">{group.events.join(' · ')}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <p class="hooks-note">
-        Every Elixir-specific hook gates on <code>mix.exs</code>, so in a non-Elixir repository
-        only the force-push block stays on, and all of them fail open — a broken hook means the guard is off,
-        never that the session is unusable.
-        <a href="/hooks/">Read how the hooks work →</a>
-      </p>
-    </div>
-  </section>
-
-  <section class="band band-clients" id="clients">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Choose the runtime you already use.</h2>
-        <p>Every edition ships the same canonical skill knowledge. Packaging, invocation, hooks, custom agents and MCP setup follow each runtime’s real capabilities—not a lowest-common-denominator promise. Live SQL and runtime introspection come from <a href="/tidewave-mcp/">Tidewave MCP</a> wherever your client registers it; adapted workflows fall back to local tools without it.</p>
-      </div>
-
-      <div class="clients">
-        <a class="client" href="/install/#claude-code">
-          <span class="client-mark">CC</span>
-          <div>
-            <div class="name">Claude Code</div>
-            <div class="stat-row">
-              <span class="ok">● full plugin</span>
-              <span>{stats.skills} skills · {stats.agents} agents</span>
-            </div>
-          </div>
-        </a>
-        <a class="client" href="/install/amp/">
-          <span class="client-mark">A</span>
-          <div>
-            <div class="name">Amp</div>
-            <div class="stat-row">
-              <span class="ok">● skills edition</span>
-              <span>{stats.skills} skills</span>
-            </div>
-          </div>
-        </a>
-        <a class="client" href="/install/codex/">
-          <span class="client-mark">CX</span>
-          <div>
-            <div class="name">Codex</div>
-            <div class="stat-row">
-              <span class="ok">● skills edition</span>
-              <span>{stats.skills} skills</span>
-            </div>
-          </div>
-        </a>
-        <a class="client" href="/install/pi/">
-          <span class="client-mark">π</span>
-          <div>
-            <div class="name">Pi</div>
-            <div class="stat-row">
-              <span class="ok">● skills edition</span>
-              <span>{stats.skills} skills</span>
-            </div>
-          </div>
-        </a>
-        <a class="client" href="/install/opencode/">
-          <span class="client-mark">OC</span>
-          <div>
-            <div class="name">OpenCode</div>
-            <div class="stat-row">
-              <span class="ok">● skills edition</span>
-              <span>{stats.skills} skills</span>
-            </div>
-          </div>
-        </a>
-        <a class="client" href="/install/dsh/">
-          <span class="client-mark">DS</span>
-          <div>
-            <div class="name">DeepSeek Harness</div>
-            <div class="stat-row">
-              <span class="ok">● skills edition</span>
-              <span>{stats.skills} skills</span>
-            </div>
-          </div>
-        </a>
-      </div>
-      <p class="plugins-note">
-        Looking beyond the core plugin? <a href="/plugins/">Explore the plugin collection →</a>
-        Each plugin lists its own runtime support and installation requirements.
-      </p>
-    </div>
-  </section>
-
-  <section class="band band-cta">
-    <div class="wrap">
-      <div class="cta-band">
-        <div>
-          <h2>Install v3 for your runtime.</h2>
-          <p>Choose the runtime you already use. If hooks or multi-agent orchestration matter to your workflow, <a href="/compatibility/">compare support first</a>.</p>
-        </div>
+  <div class="wrap home">
+    <section class="hero">
+      <div class="hero-text">
+        <a class="version" href={releaseUrl} rel={releaseUrl.startsWith('http') ? 'noopener' : undefined}>{releaseTag}</a>
+        <h1>One Phoenix playbook. {runtimes.length} AI coding runtimes.</h1>
+        <p class="lede">
+          <strong>Plausible Elixir is not idiomatic Phoenix.</strong>
+          <a href="/catalog/?type=skill&plugin=elixir-phoenix">{stats.skills} skills</a> for every runtime. Claude Code adds <a href="/catalog/?type=agent&plugin=elixir-phoenix">{stats.agents} specialist agents</a> and <a href="/hooks/">{stats.hooks} enforcement hooks</a>.
+        </p>
         <div class="actions">
-          <a class="btn-primary" href="/install/">Choose runtime</a>
-          <a class="btn-ghost" href="/catalog/">Browse catalog</a>
+          <a class="cta cta-primary" href="/install/">Choose your runtime</a>
+          <a class="cta cta-secondary" href="/catalog/">Browse the catalog</a>
         </div>
       </div>
-    </div>
-  </section>
+
+      <figure class="code-window">
+        <div class="window-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span>Before / After</span></div>
+        <div class="diff">
+          <div class="diff-label">Before</div>
+          <pre><code>{before}</code></pre>
+        </div>
+        <div class="diff is-after">
+          <div class="diff-label">After</div>
+          <pre><code>{after}</code></pre>
+        </div>
+        <figcaption>
+          <span>One query per post becomes one batch query for comments.</span>
+          <a class="cmd" href="/skills/n1-check/">/ecto:n1-check</a>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="runtimes" id="clients" aria-labelledby="clients-title">
+      <div class="runtimes-head">
+        <h2 id="clients-title">Install for your runtime</h2>
+        <a class="more" href="/compatibility/">Compare support <span aria-hidden="true">→</span></a>
+      </div>
+      <ul class="runtime-grid">
+        {installLinks.map((runtime) => (
+          <li>
+            <a class:list={['runtime', { 'is-full': runtime.id === 'claude-code' }]} href={runtime.href}>
+              <span class="runtime-name">{runtime.name}</span>
+              <span class="runtime-detail">{runtime.detail}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="block" id="workflow" aria-labelledby="workflow-title">
+      <div class="block-head">
+        <h2 id="workflow-title">Commands for the work you already do</h2>
+        <a class="more" href="/catalog/">Browse the catalog <span aria-hidden="true">→</span></a>
+      </div>
+      <ul class="commands">
+        <li><div><a class="cmd" href="/skills/investigate/">/phx:investigate</a></div><p>Reproduce before fixing</p></li>
+        <li><div><a class="cmd" href="/skills/plan/">/phx:plan</a> then <a class="cmd" href="/skills/work/">/phx:work</a></div><p>Resumable plan with checkboxes</p></li>
+        <li><div><a class="cmd" href="/skills/review/">/phx:review</a></div><p>Read-only review of changes</p></li>
+        <li><div><a class="cmd" href="/skills/audit/">/phx:audit</a></div><p>Project health audit</p></li>
+      </ul>
+      <p class="note">Commands are shown as typed in Claude Code. The other runtimes use hyphenated names such as <code>phx-plan</code>; each <a href="/install/">install guide</a> has the details.</p>
+    </section>
+
+    <section class="block">
+      <div class="laws">
+        <div>
+          <h2><span>{stats.ironLaws}</span> Iron Laws</h2>
+          <p>The Elixir and Phoenix rules the plugin holds your agent to.</p>
+        </div>
+        <a class="cta cta-secondary" href="/iron-laws/">Read the Iron Laws <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <section class="block hooks" id="hooks" aria-labelledby="hooks-title">
+      <div>
+        <h2 id="hooks-title">Claude Code hooks</h2>
+        <p class="copy">
+          Skills are instructions a model may or may not follow. The {stats.hooks} hooks are shell scripts that Claude Code runs itself, across {stats.hookEvents} lifecycle events, so a <a href="/hooks/safety-gates/">safety gate</a> can stop a command before it executes.
+        </p>
+        <p class="copy">
+          Elixir-specific hooks run only in a project with <code>mix.exs</code>. All of them fail open: a broken hook means the guard is off, never that the session is unusable.
+        </p>
+        <a class="more" href="/hooks/">Read how the hooks work <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="code-window terminal">
+        <div class="window-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span>Terminal</span></div>
+        <div class="term-lines">
+          <code><span class="dim">$ </span>git push --force</code>
+          <code class="strong">BLOCKED: Force push detected — this rewrites remote history.</code>
+          <code>If intentional, run manually outside Claude Code.</code>
+          <code class="safe">Safer alternative: git push --force-with-lease</code>
+        </div>
+      </figure>
+    </section>
+
+    <section class="block" aria-label="More about phxagents">
+      <ul class="tiles">
+        <li><a href="/origin/"><span>Origin story</span><small>Where the plugin came from</small></a></li>
+        <li><a href="/research/elixir-retrieval-gap/"><span>Elixir’s retrieval gap</span><small>Research</small></a></li>
+        <li><a href="/tidewave-mcp/"><span>Tidewave MCP</span><small>Live SQL and runtime introspection</small></a></li>
+        <li><a href="/plugins/"><span>Plugin collection</span><small>Each plugin lists its own runtime support</small></a></li>
+      </ul>
+    </section>
+
+    <section class="block closing">
+      <h2>Install v{stats.version.split('.')[0]} for your runtime.</h2>
+      <div class="actions">
+        <a class="cta cta-primary" href="/install/">Choose runtime</a>
+        <a class="cta cta-secondary" href="/catalog/">Browse catalog</a>
+      </div>
+    </section>
+  </div>
 </Default>
 
 <style>
+  .home { --cta-bg: color-mix(in oklab, var(--accent) 82%, black); --cta-fg: #fff; }
+  :global([data-theme="dark"]) .home { --cta-bg: var(--accent); --cta-fg: var(--bg); }
+
+  h1, h2 { color: var(--fg); font-weight: 600; text-wrap: balance; margin: 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  p, figure, pre { margin: 0; }
+
   .hero {
-    padding: 72px 0 52px;
-  }
-  .hero-grid {
     display: grid;
-    grid-template-columns: 1.1fr 1fr;
-    gap: 56px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 40px;
     align-items: center;
+    padding: 48px 0 40px;
   }
-  .eyebrow {
+  .hero-text, .hero > * { min-width: 0; }
+  .version {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    min-height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
     font-family: var(--font-mono);
     font-size: 11.5px;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin-bottom: 18px;
+    color: var(--accent-fg);
   }
-  .eyebrow .dot {
-    width: 6px; height: 6px; border-radius: 999px;
-    background: var(--accent);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 20%, transparent);
-  }
-  .eyebrow a { color: inherit; border-bottom: 1px dashed transparent; transition: color 120ms, border-color 120ms; }
-  .eyebrow a:hover { color: var(--fg); border-bottom-color: var(--muted); }
-  h1.headline {
+  .version:hover { border-color: var(--border-strong); color: var(--accent-fg); }
+  h1 {
+    margin-top: 14px;
     font-size: clamp(34px, 4.8vw, 56px);
     line-height: 1.05;
     letter-spacing: -0.025em;
-    font-weight: 600;
-    margin: 0 0 18px;
-    color: var(--fg);
-    text-wrap: balance;
   }
   .lede {
+    margin-top: 18px;
+    max-width: 540px;
     font-size: 16.5px;
     line-height: 1.55;
     color: var(--fg-soft);
-    max-width: 540px;
-    margin: 0 0 28px;
   }
-  .hero-cta {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .hero-cta .btn-primary, .hero-cta .btn-ghost { height: 38px; padding: 0 16px; font-size: 13.5px; }
-
-  .hero-proof {
-    min-width: 0;
-    margin: 0;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    overflow: hidden;
-  }
-  .hero-proof figcaption {
-    padding: 12px 20px;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--muted);
-    font-size: 13px;
-  }
-  .proof-body { padding: 24px 20px; }
-  .proof-command { display: flex; align-items: baseline; gap: 16px; }
-  .proof-command span { color: var(--muted); font: 12px var(--font-mono); }
-  .proof-command code { color: var(--fg); font: 14px var(--font-mono); }
-  .proof-response { margin: 18px 0 0; color: var(--warn-fg); }
-  .proof-response samp { font: 13px/1.65 var(--font-mono); }
-  .proof-note {
-    margin: 0;
-    padding: 14px 20px;
-    border-top: 1px solid var(--border);
-    color: var(--fg-soft);
-    font-size: 13px;
-    line-height: 1.6;
-  }
-  .proof-note a { color: var(--accent-fg); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-
-  /* Terminal */
-  .term {
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-  }
-  .term-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 36px;
-    padding: 0 14px;
-    background: var(--surface-2);
-    border-bottom: 1px solid var(--border);
-    color: var(--muted);
-    font-size: 11.5px;
-  }
-  .term-head .traffic { display: flex; gap: 6px; }
-  .term-head .traffic i {
-    width: 11px; height: 11px; border-radius: 999px;
-    background: var(--border-strong);
-  }
-  .term-head .title { margin-left: 8px; font-size: 11.5px; }
-  .term-body { padding: 16px 18px 20px; line-height: 1.65; }
-  .term-line { display: flex; gap: 8px; }
-  .term-line .prompt { color: var(--accent); user-select: none; }
-  .term-line .cmd { color: var(--fg); min-width: 0; overflow-wrap: anywhere; }
-  .term-out { color: var(--fg-soft); padding-left: 18px; white-space: pre-wrap; font-size: 11.5px; }
-  .term-out .ok { color: var(--accent); }
-  .term-out .warn { color: var(--warn-fg); }
-  .term-out .info { color: var(--info-fg); }
-  .term-out .dim { color: var(--muted); }
-
-  /* Hooks */
-  .hooks-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
-  }
-  .hooks-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    overflow: hidden;
-  }
-  .hooks-list li + li { border-top: 1px solid var(--border); }
-  .hooks-list a {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 13px 18px;
-    text-decoration: none;
-    color: inherit;
-    transition: background 120ms;
-  }
-  .hooks-list a:hover { background: var(--surface-2); }
-  .hooks-list a:hover strong { color: var(--accent-fg); }
-  .hooks-list strong { font-size: 13.5px; font-weight: 600; color: var(--fg); }
-  .hooks-list .ev {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--muted);
-    text-align: right;
-    overflow-wrap: anywhere;
-  }
-  .hooks-note, .plugins-note {
-    margin: 24px 0 0;
-    max-width: 760px;
-    font-size: 13.5px;
-    line-height: 1.6;
-    color: var(--muted);
-  }
-  .hooks-note a, .plugins-note a {
-    color: var(--accent-fg);
+  .lede strong { display: block; color: var(--fg); font-weight: 600; }
+  .lede a, .copy a, .note a {
     text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--accent) 55%, transparent);
     text-underline-offset: 3px;
   }
-  @media (max-width: 900px) {
-    .hooks-grid { grid-template-columns: 1fr; }
-  }
-
-  /* Section bands — deliberately uneven rhythm (not a repeated 64px stamp):
-     denser sections get more air, the closing CTA gets the most emphasis. */
-  section.band {
-    padding: 64px 0;
-    border-top: 1px solid var(--border);
-  }
-  section.band-stats { padding: 0 0 48px; border-top: 0; }
-  section.band-features { padding: 72px 0; }
-  section.band-workflow { padding: 64px 0; }
-  section.band-hooks { padding: 68px 0; }
-  section.band-clients { padding: 56px 0; }
-  section.band-cta { padding: 80px 0; }
-  .section-head {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 32px;
-  }
-  .section-head h2 {
-    font-size: clamp(24px, 2.8vw, 34px);
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    margin: 0;
-    color: var(--fg);
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    font-size: 13px;
     font-weight: 600;
-    text-wrap: balance;
+    transition: border-color 150ms, background-color 150ms, opacity 150ms;
   }
-  .section-head p {
-    color: var(--muted);
-    max-width: 640px;
-    margin: 4px 0 0;
-    font-size: 14px;
-  }
+  .cta-primary { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-fg); }
+  .cta-primary:hover { color: var(--cta-fg); opacity: 0.88; }
+  .cta-secondary { background: var(--surface); color: var(--fg); font-weight: 500; }
+  .cta-secondary:hover { border-color: var(--border-strong); color: var(--fg); }
 
-  /* Stats */
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-block: 1px solid var(--border);
-    padding: 8px 0;
-    gap: 0 24px;
+  .code-window {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    min-width: 0;
   }
-  .stat {
-    min-height: 44px;
-    text-decoration: none;
-    color: inherit;
+  .window-bar {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
-  }
-  .stat:hover .lbl { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
-  .stat .n {
-    font-family: var(--font-mono);
-    font-size: 14px;
-    color: var(--fg);
-    font-variant-numeric: tabular-nums;
-  }
-  .stat .lbl {
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .stats-note {
-    margin: 14px 0 0;
-    max-width: 640px;
-    font-size: 13.5px;
-    line-height: 1.6;
-    color: var(--muted);
-  }
-  .stats-note a {
-    color: var(--accent-fg);
-    text-decoration: underline;
-    text-decoration-color: color-mix(in oklab, var(--accent) 40%, transparent);
-    text-underline-offset: 2px;
-  }
-  .stats-note a:hover { color: var(--accent); }
-  @media (min-width: 1100px) {
-    .stats { grid-template-columns: repeat(6, 1fr); }
-  }
-  @media (max-width: 760px) {
-    .stats { grid-template-columns: repeat(2, 1fr); gap: 0 16px; }
-  }
-
-  /* Features */
-  .features {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-top: 1px solid var(--border);
-  }
-  .feature {
-    padding: 28px 32px 30px 0;
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    column-gap: 16px;
-    row-gap: 8px;
-    align-content: start;
+    justify-content: center;
+    min-height: 34px;
     border-bottom: 1px solid var(--border);
-  }
-  .feature:nth-child(odd) { border-right: 1px solid var(--border); }
-  .feature:nth-child(even) { padding-right: 0; padding-left: 32px; }
-  .feature--featured h3 { font-size: 17px; }
-  .feature-tags {
-    list-style: none;
-    margin: 2px 0 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .feature-tags li {
-    font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--fg-soft);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 2px 8px;
+    color: var(--muted);
   }
-  .feature-tags code {
+  .dots { position: absolute; left: 12px; display: flex; gap: 6px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+  .diff { padding: 14px 16px; }
+  .diff + .diff { border-top: 1px solid var(--border); }
+  .diff.is-after { background: color-mix(in oklab, var(--accent) 7%, transparent); }
+  .diff-label { margin-bottom: 8px; font-size: 11px; font-weight: 500; color: var(--muted); }
+  .is-after .diff-label { color: var(--accent-fg); }
+  pre, .term-lines code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--fg);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .code-window pre {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  pre code {
+    font: inherit;
+    color: inherit;
     background: none;
     border: 0;
     padding: 0;
-    font-size: inherit;
-    color: var(--accent-fg);
   }
-  .feature-icon {
-    width: 36px; height: 36px;
-    border-radius: var(--radius);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    display: inline-flex; align-items: center; justify-content: center;
-    color: var(--accent-fg);
-    grid-column: 1;
-    grid-row: 1 / span 4;
-  }
-  .feature-icon svg { width: 18px; height: 18px; }
-  .feature h3,
-  .feature p,
-  .feature-tags,
-  .feature .meta { grid-column: 2; }
-  .feature h3 {
-    margin: 0;
-    font-size: 15.5px;
-    font-weight: 600;
-    color: var(--fg);
-    letter-spacing: -0.005em;
-  }
-  .feature p {
-    color: var(--fg-soft);
-    margin: 0;
-    font-size: 13.5px;
-    line-height: 1.55;
-  }
-  .feature .meta {
-    margin-top: 4px;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--muted);
-  }
-  @media (max-width: 700px) {
-    .features { grid-template-columns: 1fr; }
-    .feature,
-    .feature:nth-child(even) { padding: 24px 0; }
-    .feature:nth-child(odd) { border-right: 0; }
-    .feature:last-child { border-bottom: 0; }
-  }
-
-  /* Workflow */
-  .workflow {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    overflow: hidden;
-  }
-  .workflow ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .workflow ul li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 16px;
-    padding: 18px 20px;
-  }
-  .workflow ul li:nth-child(odd) { border-right: 1px solid var(--border); }
-  .workflow ul li:nth-child(-n + 2) { border-bottom: 1px solid var(--border); }
-  .workflow ul li strong { color: var(--fg); font-weight: 600; font-size: 14px; display: block; }
-  .workflow ul li p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
-  @media (max-width: 900px) {
-    .workflow ul { grid-template-columns: 1fr; }
-    .workflow ul li:nth-child(odd) { border-right: 0; }
-    .workflow ul li:nth-child(-n + 3) { border-bottom: 1px solid var(--border); }
-  }
-
-  /* Clients */
-  .clients {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 16px;
-  }
-  .client {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 18px 18px 16px;
+  figcaption {
     display: flex;
     align-items: center;
-    gap: 12px;
-    color: inherit;
-    text-decoration: none;
-    transition: border-color 120ms, background 120ms;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 6px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--fg-soft);
   }
-  .client:hover { border-color: var(--border-strong); background: var(--surface-2); color: inherit; }
-  .client-mark {
-    width: 36px; height: 36px;
-    border-radius: var(--radius);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    display: inline-flex; align-items: center; justify-content: center;
+  .cmd {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
     font-family: var(--font-mono);
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 500;
     color: var(--accent-fg);
   }
-  .client .name { font-weight: 600; color: var(--fg); font-size: 14px; }
-  .client .stat-row {
-    display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 3px;
-    color: var(--muted); font-size: 11.5px; font-family: var(--font-mono);
-  }
-  .client .stat-row .ok { color: var(--accent-fg); }
-  .client .stat-row a {
-    color: inherit;
-    border-bottom: 1px dashed color-mix(in oklab, currentColor 40%, transparent);
-  }
-  @media (max-width: 900px) { .clients { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 480px) { .clients { grid-template-columns: 1fr; } }
+  .cmd:hover { color: var(--accent-fg); text-decoration: underline; text-underline-offset: 3px; }
 
-  /* CTA */
-  .cta-band {
+  .runtimes {
+    border-top: 1px solid var(--border);
+    padding: 16px 0 44px;
+    scroll-margin-top: calc(var(--nav-h) + 8px);
+  }
+  .runtimes-head, .block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-bottom: 12px;
+  }
+  .runtimes h2 { font-size: 14px; }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--fg-soft);
+  }
+  .more:hover { color: var(--fg); }
+  .runtime-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .runtime-grid li { display: grid; }
+  .runtime {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    padding: 36px 32px;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 24px;
+    transition: border-color 150ms, background-color 150ms;
   }
-  .cta-band h2 {
-    margin: 0;
-    font-size: clamp(22px, 2.4vw, 30px);
-    letter-spacing: -0.02em;
-    color: var(--fg);
-    font-weight: 600;
-    text-wrap: balance;
-  }
-  .cta-band p { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
-  .cta-band .actions { display: flex; gap: 10px; }
-  .cta-band .btn-primary, .cta-band .btn-ghost { height: 38px; padding: 0 16px; }
-  @media (max-width: 760px) { .cta-band { grid-template-columns: 1fr; } }
+  .runtime:hover { border-color: var(--border-strong); background: var(--surface-2); color: inherit; }
+  .runtime.is-full { border-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+  .runtime.is-full:hover { border-color: var(--accent); }
+  .runtime-name { font-size: 13px; font-weight: 600; color: var(--fg); }
+  .runtime-detail { font-size: 11.5px; line-height: 1.4; color: var(--muted); }
 
-  /* Hero responsive */
+  .block {
+    border-top: 1px solid var(--border);
+    padding: 56px 0;
+    scroll-margin-top: var(--nav-h);
+  }
+  .block h2 { font-size: clamp(24px, 2.8vw, 34px); line-height: 1.15; letter-spacing: -0.02em; }
+  .block-head { margin-bottom: 24px; }
+  .commands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .commands li {
+    padding: 12px 22px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    min-width: 0;
+  }
+  .commands li > div { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; font-size: 13px; color: var(--fg-soft); }
+  .commands .cmd { min-height: 44px; font-size: 13.5px; }
+  .commands p { font-size: 13px; color: var(--muted); }
+  .note { margin-top: 16px; font-size: 12.5px; color: var(--muted); max-width: 70ch; }
+
+  .laws {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px 24px;
+    padding: 28px 30px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .block .laws h2 { font-size: 28px; }
+  .laws h2 span { color: var(--accent-fg); font-family: var(--font-mono); font-weight: 500; }
+  .laws p { margin-top: 8px; color: var(--fg-soft); }
+
+  .hooks {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 28px 40px;
+    align-items: start;
+  }
+  .hooks > * { min-width: 0; }
+  .copy { margin-top: 12px; max-width: 580px; line-height: 1.6; color: var(--fg-soft); }
+  .hooks .more { margin-top: 8px; }
+  .term-lines { display: flex; flex-direction: column; padding: 18px 20px; }
+  .term-lines code { background: none; border: 0; padding: 0; }
+  .term-lines .strong { font-weight: 500; }
+  .term-lines .dim { color: var(--muted); }
+  .term-lines .safe { color: var(--accent-fg); }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .tiles li { display: grid; }
+  .tiles a {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    transition: border-color 150ms, background-color 150ms;
+  }
+  .tiles a:hover { border-color: var(--border-strong); background: var(--surface-2); color: inherit; }
+  .tiles span { font-weight: 600; color: var(--fg); }
+  .tiles small { font-size: 12px; line-height: 1.4; color: var(--muted); }
+
+  .closing { text-align: center; }
+  .closing .actions { justify-content: center; }
+
+  @media (max-width: 1100px) {
+    .runtime-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @media (max-width: 980px) {
-    .hero-grid { grid-template-columns: 1fr; gap: 36px; }
-    .hero { padding: 56px 0 40px; }
+    .hero, .hooks { grid-template-columns: minmax(0, 1fr); }
+    .hero { gap: 28px; padding: 36px 0; }
+  }
+  @media (max-width: 900px) {
+    .cta, .cmd, .version { min-height: 44px; }
   }
   @media (max-width: 600px) {
-    .hero { padding: 32px 0; }
-    .hero-grid { gap: 24px; }
-    .lede { margin-bottom: 20px; }
-    .hero-proof figcaption { padding: 10px 16px; }
-    .proof-body { padding: 16px; }
-    .proof-note { padding: 12px 16px; }
-    section.band-features,
-    section.band-workflow,
-    section.band-hooks,
-    section.band-clients { padding: 48px 0; }
-    section.band-cta { padding: 56px 0; }
-    .section-head { margin-bottom: 24px; }
-    .term-out { padding-left: 0; font-size: 10.5px; }
-    .term-out .dim { display: none; }
-    .hero-cta,
-    .cta-band .actions {
-      display: grid;
-      grid-template-columns: 1fr;
-      width: 100%;
-    }
-    .hero-cta .btn-primary,
-    .hero-cta .btn-ghost,
-    .cta-band .btn-primary,
-    .cta-band .btn-ghost {
-      width: 100%;
-      justify-content: center;
-    }
-  }
-
-  /* Touch targets: the 38px CTA height is fine for mouse pointers, but below
-     the 44px minimum this site targets for touch. */
-  @media (max-width: 900px) {
-    .hero-cta .btn-primary, .hero-cta .btn-ghost,
-    .cta-band .btn-primary, .cta-band .btn-ghost { height: 44px; }
-    .workflow .cmd-inline {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0 12px;
-    }
+    .hero { padding: 28px 0 32px; }
+    .runtime-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .commands, .tiles { grid-template-columns: minmax(0, 1fr); }
+    .block { padding: 44px 0; }
+    .laws { padding: 22px 18px; }
+    .actions { display: grid; }
+    pre, .term-lines code { font-size: 11.5px; }
+    .diff, .term-lines { padding: 14px 12px; }
   }
 </style>
