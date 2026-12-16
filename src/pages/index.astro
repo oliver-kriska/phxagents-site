@@ -6,7 +6,6 @@ import { getPortableWorkflowNames } from '../lib/skillNames';
 import { getPlugin, RUNTIME_LABELS } from '../lib/plugins';
 
 const runtimes = getPlugin('elixir-phoenix').runtimes;
-const generatedEditions = runtimes.filter((runtime) => runtime !== 'claude-code').length;
 const runtimeNames = new Intl.ListFormat('en', { type: 'conjunction' }).format(
   runtimes.map((runtime) => RUNTIME_LABELS[runtime])
 );
@@ -369,6 +368,7 @@ Repo.preload(posts, :comments)`;
   .commands li > div { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; font-size: 13px; color: var(--fg-soft); }
   .commands .cmd { min-height: 44px; font-size: 13.5px; }
   .commands p { font-size: 13px; color: var(--muted); }
+  .note code { white-space: nowrap; }
   .note { margin-top: 16px; font-size: 12.5px; color: var(--muted); max-width: 70ch; }
 
   .laws {
