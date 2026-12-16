@@ -151,7 +151,8 @@ function clamp(text: string, max = 116): string {
 
 // Tiny hyperscript helper so the tree reads top-to-bottom without JSX.
 function el(type: string, style: Record<string, unknown>, children?: unknown): any {
-  return { type, props: { style, children } };
+  // border-box is what the layout is measured in; satori >= 0.30 defaults to content-box.
+  return { type, props: { style: { boxSizing: 'border-box', ...style }, children } };
 }
 
 const none = () => el('div', { display: 'none' });
