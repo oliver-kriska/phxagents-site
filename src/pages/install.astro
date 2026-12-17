@@ -1,286 +1,101 @@
 ---
 import DocPage from '../layouts/DocPage.astro';
+import QuickInstall from '../components/QuickInstall.astro';
 import { stats } from '../data/stats';
+import { getQuickInstalls } from '../lib/quickInstall';
 import { getPortableWorkflowNames } from '../lib/skillNames';
 import { getPlugins, RUNTIME_LABELS, STATUS_LABELS } from '../lib/plugins';
 
+const installs = await getQuickInstalls();
 const adaptedWorkflows = getPortableWorkflowNames().length;
 const addons = getPlugins().filter((plugin) => plugin.role === 'addon');
 ---
 
 <DocPage title="Install" description="Install phxagents v3 for Claude Code, Amp, Codex, Pi, OpenCode, or DeepSeek Harness." active="docs">
-  <div class="page-head">
-        <h1>Install phxagents v{stats.version}</h1>
-        <p class="lede">
-          One canonical set of <strong>{stats.skills} Elixir &amp; Phoenix skills</strong>, packaged for six AI coding runtimes. Claude Code installs the full plugin with <strong>{stats.agents} named agents</strong> and <a href="/hooks/"><strong>{stats.hooks} enforcement hooks</strong></a>; Amp, Codex, Pi, OpenCode and DeepSeek Harness install generated, runtime-native skill editions.
-        </p>
-      </div>
+  <div class="guide">
+    <h1>Install phxagents <span>v{stats.version}</span></h1>
+    <p class="lede">Choose your coding agent to install Elixir and Phoenix skills.</p>
+    <div id="claude-code">
+      <QuickInstall installs={installs} detailed />
+    </div>
 
-      <div class="docs-body">
-        <div class="runtime-heading">
-          <h2>Choose your runtime</h2>
-          <a class="cmd-inline" href="/compatibility/">Compare capabilities →</a>
+    <div class="docs-body">
+      {addons.length > 0 && (
+        <>
+          <h2 id="add-ons">Optional add-ons</h2>
+          <p>In Claude Code, run these commands after installing the core plugin.</p>
+          <ul class="addon-list">
+            {addons.map((plugin) => (
+              <li>
+                <a href={plugin.docsUrl}><strong>{plugin.displayName}</strong></a>
+                {' '}· {STATUS_LABELS[plugin.status]} · {plugin.runtimes.map((r) => RUNTIME_LABELS[r]).join(', ')}
+                <br /><code>{plugin.install.at(-1)}</code>
+              </li>
+            ))}
+          </ul>
+          <p><a href="/plugins/">Compare every plugin →</a></p>
+        </>
+      )}
+
+      <h2 id="updating-from-v2">Updating from v2.x</h2>
+      <p>New Claude Code installs include <code>ecto</code> and <code>lv</code> automatically. If you’re upgrading, install both before updating the main plugin to keep your <code>/ecto:*</code> and <code>/lv:*</code> commands.</p>
+      <div class="code-block">
+        <div class="code-head">
+          <span>Terminal</span>
+          <button class="copy" data-copy>Copy</button>
         </div>
-        <div class="runtime-list">
-          <a href="#claude-code">
-            <span class="runtime-mark">CC</span>
-            <span><strong>Claude Code</strong><small>Full canonical plugin · skills, agents, hooks and permissions</small></span>
-            <code>/phx:*</code>
-          </a>
-          <a href="/install/amp/">
-            <span class="runtime-mark">A</span>
-            <span><strong>Amp</strong><small>Generated Agent Skills · project-local or global</small></span>
-            <code>skill: invoke</code>
-          </a>
-          <a href="/install/codex/">
-            <span class="runtime-mark">CX</span>
-            <span><strong>Codex</strong><small>Native skills plugin · optional trust-gated safety hook</small></span>
-            <code>$elixir-phoenix:*</code>
-          </a>
-          <a href="/install/pi/">
-            <span class="runtime-mark">π</span>
-            <span><strong>Pi</strong><small>Native Git skills package</small></span>
-            <code>/skill:*</code>
-          </a>
-          <a href="/install/opencode/">
-            <span class="runtime-mark">OC</span>
-            <span><strong>OpenCode</strong><small>Generated skills via sparse Git checkout</small></span>
-            <code>skill tool</code>
-          </a>
-          <a href="/install/dsh/">
-            <span class="runtime-mark">DS</span>
-            <span><strong>DeepSeek Harness</strong><small>Generated skills copied into a scanned skill root</small></span>
-            <code>/phx-*</code>
-          </a>
-        </div>
-        <div class="callout info">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
-          <div><strong>Using Amp, Codex, Pi, OpenCode or DeepSeek Harness?</strong> Choose it above to open its complete guide. Continue below only to install the full Claude Code plugin.</div>
-        </div>
-
-        <h2 id="claude-code">Claude Code — install the full plugin</h2>
-        <p>Run these inside Claude Code, one at a time:</p>
-
-        <div class="code-block">
-          <div class="code-head">
-            <span>1. Add the marketplace</span>
-            <button class="copy" data-copy>Copy</button>
-          </div>
-          <pre>/plugin marketplace add oliver-kriska/claude-elixir-phoenix</pre>
-        </div>
-
-        <div class="code-block">
-          <div class="code-head">
-            <span>2. Install the plugin</span>
-            <button class="copy" data-copy>Copy</button>
-          </div>
-          <pre>/plugin install elixir-phoenix</pre>
-        </div>
-
-        <p>A fresh v3 install automatically pulls the small <code>ecto</code> and <code>lv</code> compatibility namespaces that preserve <code>/ecto:*</code> and <code>/lv:*</code> commands. Run <code>/reload-plugins</code> in an open session before using the new skills, agents and hooks.</p>
-
-        {addons.length > 0 && (
-          <>
-            <h3 id="add-ons">Optional add-ons</h3>
-            <p>The same marketplace ships {addons.length} more plugins. Install any of them alongside the core plugin:</p>
-            <ul class="addon-list">
-              {addons.map((plugin) => (
-                <li>
-                  <a href={plugin.docsUrl}><strong>{plugin.displayName}</strong></a>
-                  {' '}· {STATUS_LABELS[plugin.status]} · {plugin.runtimes.map((r) => RUNTIME_LABELS[r]).join(', ')}
-                  <br /><code>/plugin install {plugin.id}@{plugin.marketplace}</code>
-                </li>
-              ))}
-            </ul>
-            <p><a href="/plugins/">Compare every plugin →</a></p>
-          </>
-        )}
-
-        <h2>Updating from v2.x</h2>
-        <p>Install the new command-compatibility dependencies before updating the main plugin:</p>
-
-        <div class="code-block">
-          <div class="code-head">
-            <span>Terminal</span>
-            <button class="copy" data-copy>Copy</button>
-          </div>
-          <pre>claude plugin marketplace update oliver-kriska
+        <pre>claude plugin marketplace update oliver-kriska
 claude plugin install ecto@oliver-kriska
 claude plugin install lv@oliver-kriska
 claude plugin update elixir-phoenix@oliver-kriska</pre>
-        </div>
+      </div>
+      <p>Restart Claude Code. Check that <code>/phx:help</code>, <code>/ecto:n1-check</code>, and <code>/lv:assigns</code> appear.</p>
 
-        <p>Restart Claude Code afterward. Confirm that <code>/phx:help</code>, <code>/ecto:n1-check</code>, and <code>/lv:assigns</code> appear before continuing work.</p>
+      <h2>What gets installed</h2>
+      <ul>
+        <li>Every runtime gets <a href="/catalog/?type=skill&plugin=elixir-phoenix">{stats.skills} skills</a>, their bundled resources and {adaptedWorkflows} workflows adapted to the runtime.</li>
+        <li>Claude Code also installs {stats.agents} specialist agents, <a href="/hooks/">{stats.hooks} hooks</a>, project instructions and permissions.</li>
+        <li>Amp, Codex, Pi, OpenCode and DeepSeek Harness use their own skill names and commands. The quick installs don’t include Claude Code’s agents or its full set of hooks.</li>
+      </ul>
+      <p>For live project data, <a href="/tidewave-mcp/">set up Tidewave MCP</a> separately in your project and client.</p>
 
-        <h2>What gets installed</h2>
-        <ul>
-          <li><strong>Every runtime:</strong> all {stats.skills} canonical skills, complete bundled resources, and {adaptedWorkflows} fully adapted workflows.</li>
-          <li><strong>Claude Code:</strong> {stats.agents} specialist agents, <a href="/hooks/">{stats.hooks} lifecycle and enforcement hooks</a>, root instructions, permissions, and full workflow orchestration.</li>
-          <li><strong>Amp, Codex, Pi, OpenCode, DeepSeek Harness:</strong> generated skill distributions with native names and invocation. Named Claude agents and its broad hook set are not silently emulated.</li>
-          <li><strong>Tidewave MCP:</strong> supported when your project and client already expose it; registration remains external to every edition. See <a href="/tidewave-mcp/">Tidewave MCP setup</a> for each client.</li>
-        </ul>
-
-        <h2>After install</h2>
-        <p>In Claude Code, run <code>/phx:intro</code> for a guided walkthrough. In another runtime, load <code>phx-plan</code>, <code>phx-investigate</code>, or <code>phx-review</code> with the native syntax shown in its install guide.</p>
-
-        <div class="code-block">
-          <div class="code-head">
-            <span>Claude Code</span>
-            <button class="copy" data-copy>Copy</button>
-          </div>
-          <pre>/phx:plan Add a unique constraint on the email column</pre>
-        </div>
-
-        <h2 id="security">Security &amp; trust</h2>
-        <p>
-          The plugin runs skills, agents, and hooks inside Claude Code with your tool
-          permissions — so it’s independently scanned with
-          <a href="https://github.com/NVIDIA/SkillSpector" rel="noopener">NVIDIA SkillSpector</a>,
-          a static security scanner for AI-agent skills. The scan runs with <strong>zero data egress</strong>.
-        </p>
-        <ul>
-          <li><strong>The baseline-aware repository scan passes</strong> after reviewed false-positive baselines. The current raw totals and every baseline decision live in <a href="https://github.com/oliver-kriska/claude-elixir-phoenix/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a>.</li>
-          <li>Lower-scoring <strong>CAUTION</strong> components remain documented rather than being hidden behind baselines.</li>
-          <li>The few higher-scoring components are <strong>documented false positives</strong> — a static scanner flags the safety-enforcing and security-auditing skills precisely because they name dangerous patterns in order to <em>forbid or detect</em> them (one flagged line literally reads <code>NEVER bypass security checks for speed</code>).</li>
-          <li><strong>No data exfiltration</strong>, <strong>read-only review agents</strong> (source edits disallowed), and <a href="/hooks/"><strong>auditable bash hooks</strong></a>.</li>
-        </ul>
-        <p>
-          Read the full report, line-by-line triage, and a reproduce-it-yourself command in
-          <a href="https://github.com/oliver-kriska/claude-elixir-phoenix/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a>.
-        </p>
+      <h2 id="security">Security &amp; trust</h2>
+      <p>The Claude Code plugin runs with your tool permissions. You can inspect the <a href="/hooks/">shell hooks</a> before installing. Review agents follow instructions to leave source files unchanged.</p>
+      <p>The repository passes the <a href="https://github.com/NVIDIA/SkillSpector" rel="noopener">NVIDIA SkillSpector</a> scan with reviewed false positives excluded. The scan runs locally without sending data out. See <a href="https://github.com/oliver-kriska/claude-elixir-phoenix/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a> for the raw findings, remaining cautions, exclusions and instructions to reproduce the scan.</p>
+    </div>
   </div>
 </DocPage>
 
 <style>
-  .page-head h1 {
+  .guide { max-width: 720px; }
+  h1 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
     font-size: clamp(28px, 3.4vw, 38px);
     line-height: 1.1;
     letter-spacing: -0.02em;
     margin: 0 0 8px;
     font-weight: 600;
-    color: var(--fg);
   }
-  .page-head .lede {
-    margin: 0 0 32px;
-    color: var(--fg-soft);
-    font-size: 15px;
-    line-height: 1.6;
-    max-width: 640px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--border);
-  }
-  .docs-body { max-width: 720px; }
-  .docs-body h2 {
-    margin: 40px 0 14px;
-    padding-top: 24px;
+  h1 span { font: 500 13px var(--font-mono); color: var(--violet); letter-spacing: normal; }
+  .lede { margin: 0 0 22px; font-size: 15px; color: var(--fg-soft); }
+  [id] { scroll-margin-top: calc(var(--nav-h) + 16px); }
+  h2 {
+    margin: 28px 0 10px;
+    padding-top: 22px;
     border-top: 1px solid var(--border);
     font-size: 20px;
     letter-spacing: -0.015em;
     font-weight: 600;
-    color: var(--fg);
   }
-  .docs-body h2:first-of-type { padding-top: 0; border-top: 0; margin-top: 0; }
-  .docs-body p {
-    margin: 0 0 14px;
-    color: var(--fg-soft);
-    line-height: 1.65;
-    font-size: 14.5px;
-  }
-  .docs-body ul {
-    margin: 0 0 16px 0;
-    padding-left: 22px;
-    color: var(--fg-soft);
-    font-size: 14.5px;
-    line-height: 1.65;
-  }
-  .docs-body li { margin: 4px 0; }
-  /* Prose links: underlined at rest, so they never rely on colour alone. */
-  .docs-body p a,
-  .docs-body li a {
-    color: var(--accent-fg);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .docs-body h3 {
-    margin: 28px 0 10px;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--fg);
-  }
-  .addon-list code { font-size: 12.5px; }
-  .runtime-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .runtime-heading h2 { margin-bottom: 0; }
-  .runtime-heading .cmd-inline {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    flex: none;
-  }
-  .runtime-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin: 14px 0 22px;
-  }
-  .runtime-list > a {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    padding: 13px 14px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    color: var(--fg-soft);
-    text-decoration: none;
-    transition: border-color 140ms ease, background 140ms ease;
-  }
-  .runtime-list > a:hover {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-  .runtime-list > a:first-child { grid-column: 1 / -1; }
-  .runtime-mark {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    color: var(--accent-fg);
-    font: 600 10px/1 var(--font-mono);
-  }
-  .runtime-list > a > span:nth-child(2) {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .runtime-list strong {
-    color: var(--fg);
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .runtime-list small {
-    color: var(--muted);
-    font-size: 11px;
-    line-height: 1.4;
-  }
-  .runtime-list code {
-    color: var(--accent-fg);
-    font-size: 10.5px;
-    white-space: nowrap;
-  }
-
-  @media (max-width: 600px) {
-    .runtime-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
-    .runtime-heading .cmd-inline { min-height: 44px; }
-    .runtime-list { grid-template-columns: 1fr; }
-    .runtime-list > a:first-child { grid-column: auto; }
-  }
+  .docs-body { color: var(--fg-soft); font-size: 14.5px; line-height: 1.65; overflow-wrap: anywhere; }
+  .docs-body h2, strong { color: var(--fg); }
+  .docs-body p, ul { margin: 0 0 14px; }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  a { color: var(--accent-fg); text-decoration: underline; text-underline-offset: 3px; }
+  .addon-list code { font-size: 12.5px; user-select: all; }
+  pre { white-space: pre-wrap; }
 </style>

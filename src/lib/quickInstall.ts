@@ -3,13 +3,14 @@ import { marked, type Tokens } from 'marked';
 import { getPlugin, RUNTIME_LABELS, type RuntimeId } from './plugins';
 
 const core = getPlugin('elixir-phoenix');
+export const reloadCommand = '/reload-plugins';
 const instructions: Record<RuntimeId, string> = {
-  'claude-code': 'Run each line separately in Claude Code, then enter /reload-plugins.',
-  amp: 'Run in your project for skills only. The guide adds the Amp plugins.',
+  'claude-code': `Run each line separately in Claude Code, then enter ${reloadCommand}.`,
+  amp: 'Run in your project root for skills only. For Amp plugins, follow the full guide.',
   codex: 'Run in your terminal, then start a fresh Codex session.',
   pi: 'Run in your terminal for a global install, then restart Pi.',
   opencode: 'Run in your project root, then restart OpenCode.',
-  dsh: 'Developer preview. Run in your project root. Matching files in .agents/skills will be replaced.',
+  dsh: 'Developer preview. Run in your project root. This replaces matching files in .agents/skills.',
 };
 
 async function commandsFor(id: RuntimeId) {

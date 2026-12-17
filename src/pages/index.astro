@@ -1,6 +1,7 @@
 ---
 import Default from '../layouts/Default.astro';
 import PhoenixExamples from '../components/PhoenixExamples.astro';
+import QuickInstall from '../components/QuickInstall.astro';
 import { stats } from '../data/stats';
 import { categories } from '../data/ironLaws';
 import { researchReports } from '../data/research';
@@ -67,33 +68,12 @@ const commands = [
           Give your coding agent <a href="/catalog/?type=skill&plugin=elixir-phoenix">{stats.skills} skills</a> for Elixir and Phoenix.
           Claude Code adds <a href="/catalog/?type=agent&plugin=elixir-phoenix">{stats.agents} specialist agents</a> and <a href="/hooks/">{stats.hooks} hooks</a>.
         </p>
-        <section id="clients" data-tabs="runtime" aria-labelledby="clients-title">
+        <section id="clients" aria-labelledby="clients-title">
           <div class="heading">
             <h2 id="clients-title">Install for your runtime</h2>
             <a class="more" href="/compatibility/">Compare support <span aria-hidden="true">→</span></a>
           </div>
-          <div class="tabs" role="tablist" aria-label="Coding runtime" hidden>
-            {installs.map(({id, name}) => (
-              <button type="button" id={`tab-${id}`} role="tab" aria-controls={`install-${id}`} data-value={id}>{name}</button>
-            ))}
-          </div>
-          {installs.map(({id, name, href, note, commands}) => (
-            <div class="install" id={`install-${id}`}>
-              <h3 class="fallback">{name}</h3>
-              <p>{note}</p>
-              <div class="steps">
-                {commands.map((line, i) => (
-                  <div class:list={['step', { multiline: line.includes('\n') }]}>
-                    <pre id={`${id}-${i}`}>{line}</pre>
-                    <span hidden id={`label-${id}-${i}`}>{name} {commands.length > 1 && i === 0 ? 'marketplace' : 'install'} command</span>
-                    <button type="button" id={`copy-${id}-${i}`} data-copy={`#${id}-${i}`} data-runtime={id}
-                      aria-labelledby={`copy-${id}-${i} label-${id}-${i}`}>Copy</button>
-                  </div>
-                ))}
-              </div>
-              <a class="more" href={href}>{name} installation guide <span aria-hidden="true">→</span></a>
-            </div>
-          ))}
+          <QuickInstall installs={installs} />
         </section>
       </div>
       <PhoenixExamples />
@@ -156,7 +136,6 @@ If intentional, run manually outside Claude Code.
       <a class="cta" href="#clients">Install phxagents <span aria-hidden="true">↑</span></a>
     </nav>
   </div>
-  <script>import '../scripts/home.js';</script>
 </Default>
 
 <style>
@@ -180,29 +159,9 @@ If intentional, run manually outside Claude Code.
   .more span { color: var(--green); }
   #clients { margin-top: 22px; }
   #clients h2 { font-size: 15px; }
-  .home :global(.tabs:not([hidden])) { display: flex; flex-wrap: wrap; gap: 4px; }
-  .home :global([role=tab]) {
-    border-radius: var(--radius);
-    padding: 6px 10px;
-    min-height: 36px;
-    font-size: 13px;
-    font-weight: 550;
-    color: var(--fg-soft);
-  }
-  .home :global([role=tab]:hover) { background: var(--bg-soft); color: var(--fg); }
-  .home :global([role=tab][aria-selected=true]) { background: var(--fg); color: var(--bg); }
-  .home :global([data-ready] .fallback), #clients:not([data-ready]) button { display: none; }
-  #clients .tabs { padding: 4px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface); }
-  #clients [role=tab] { flex: auto; }
-  .install p { margin: 12px 0 10px; font-size: 13px; }
-  .steps { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-  .step { display: flex; align-items: start; padding: 9px 10px 9px 14px; gap: 12px; }
-  .step + .step { border-top: 1px solid var(--border); }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; background: none; }
-  .step pre { flex: 1; align-self: center; padding: 0; border: 0; user-select: all; }
-  .step button, .cta { padding: 0 12px; border-radius: var(--radius); min-height: 34px; background: var(--green); color: var(--on-green); font-size: 13px; font-weight: 600; }
-  .step button { min-width: 72px; }
-  .step button:hover, .cta:hover { background: var(--fg); color: var(--bg); text-decoration: none; }
+  .cta { border-radius: var(--radius); background: var(--green); color: var(--on-green); font-size: 13px; font-weight: 600; }
+  .cta:hover { background: var(--fg); color: var(--bg); text-decoration: none; }
   .block { border-top: 1px solid var(--border); padding: 56px 0; }
   .block h2 { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.15; letter-spacing: -0.025em; }
   .block p { margin-top: 16px; line-height: 1.65; }
@@ -225,17 +184,12 @@ If intentional, run manually outside Claude Code.
   .closing { justify-content: flex-start; gap: 8px 32px; border-top: 1px solid var(--border); padding: 28px 0; }
   .closing a { display: inline-flex; align-items: center; min-height: 44px; }
   .cta { gap: 8px; margin-left: auto; padding: 0 18px; }
-  @media (max-width: 1180px) {
-    #clients .tabs { display: grid; grid-template-columns: 1.2fr 1fr 1.5fr; }
-    #clients .tabs[hidden] { display: none; }
-  }
   @media (max-width: 980px) {
     .columns { grid-template-columns: minmax(0, 1fr); }
     .hero { padding: 32px 0 40px; gap: 24px; }
     h1 { font-size: clamp(28px, 8.7vw, 56px); }
     .laws { gap: 24px; }
     .block { padding: 40px 0; }
-    .home :global([role=tab]), .step button { min-height: 44px; }
   }
   @media (max-width: 720px) {
     .laws { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
@@ -247,13 +201,8 @@ If intentional, run manually outside Claude Code.
     .home { padding: 0 16px; }
     .hero { padding-top: 20px; }
     .lede { font-size: 15px; }
-    .home :global([role=tab]) { padding: 4px; font-size: 12px; }
     .more { font-size: 12.5px; }
     #clients { margin-top: 12px; }
-    .step { gap: 8px; padding: 8px; }
-    .step pre { font-size: 12px; }
-    .multiline { flex-direction: column; align-items: end; padding: 12px; }
-    .multiline pre { width: 100%; }
     .commands a { grid-template-columns: 1fr; }
     .terminal { padding: 14px; }
   }

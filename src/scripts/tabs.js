@@ -4,26 +4,34 @@ document.querySelectorAll('[data-tabs]').forEach(group => {
   const tabs = Array.from(list.querySelectorAll('[role=tab]'));
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
   const kind = group.dataset.tabs;
+  const linkRuntime = group.dataset.linkRuntime === 'true';
 
-  function select(index) {
+  function select(index, userAction = false) {
     if (tabs[index].getAttribute('aria-selected') === 'true') return;
     tabs.forEach((tab, i) => {
       tab.setAttribute('aria-selected', String(i === index));
       tab.tabIndex = i === index ? 0 : -1;
       panels[i].hidden = i !== index;
     });
-    if (group.hasAttribute('data-ready')) {
-      window.plausible?.(kind === 'runtime' ? 'Runtime Selected' : 'Example Selected', {
-        props: { [kind]: tabs[index].dataset.value },
-      });
+    if (!userAction) return;
+    const value = tabs[index].dataset.value;
+    if (linkRuntime) {
+      const url = new URL(location.href);
+      url.hash = '';
+      if (index === 0) url.searchParams.delete('runtime');
+      else url.searchParams.set('runtime', value);
+      history.replaceState(history.state, '', url);
     }
+    window.plausible?.(kind === 'runtime' ? 'Runtime Selected' : 'Example Selected', {
+      props: { [kind]: value },
+    });
   }
 
   tabs.forEach((tab, i) => {
     panels[i].setAttribute('role', 'tabpanel');
     panels[i].setAttribute('aria-labelledby', tab.id);
     panels[i].tabIndex = 0;
-    tab.addEventListener('click', () => select(i));
+    tab.addEventListener('click', () => select(i, true));
     tab.addEventListener('keydown', event => {
       const next = {
         ArrowRight: (i + 1) % tabs.length,
@@ -33,11 +41,18 @@ document.querySelectorAll('[data-tabs]').forEach(group => {
       }[event.key];
       if (next === undefined) return;
       event.preventDefault();
-      select(next);
+      select(next, true);
       tabs[next].focus();
     });
   });
-  select(0);
+  if (linkRuntime) {
+    const fromLocation = () => {
+      const runtime = location.hash === '#claude-code' ? 'claude-code' : new URLSearchParams(location.search).get('runtime');
+      select(Math.max(0, tabs.findIndex(tab => tab.dataset.value === runtime)));
+    };
+    fromLocation();
+    window.addEventListener('hashchange', fromLocation);
+  } else select(0);
   list.hidden = false;
   group.setAttribute('data-ready', '');
 });
