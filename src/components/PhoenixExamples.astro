@@ -1,0 +1,128 @@
+---
+import { Code } from 'astro:components';
+import { getSkillIdentity } from '../lib/skillNames';
+
+// The standard light theme's red keywords fall below AA on the diff tints.
+const themes = { light: 'github-light-high-contrast', dark: 'github-dark-dimmed' } as const;
+const examples = [
+  {
+    name: 'Ecto', skill: 'n1-check', title: 'Loading comments for a list of posts',
+    before: `posts = Repo.all(Post)
+Enum.map(posts, &Repo.preload(&1, :comments))`,
+    after: `posts = Repo.all(Post) |> Repo.preload(:comments)`,
+    why: 'One query per post becomes one batch query for comments. For 100 posts, that’s 2 queries instead of 101.',
+  },
+  {
+    name: 'LiveView', skill: 'liveview-patterns', title: 'Rendering a long list of posts',
+    before: `assign(socket, :posts, posts)`,
+    after: `stream(socket, :posts, posts)`,
+    why: 'The socket drops rows after rendering. Set phx-update="stream" on the container and give each row its DOM ID from @streams.posts.',
+  },
+  {
+    name: 'Scopes', skill: 'phoenix-contexts', title: 'Finding a user’s post in Phoenix 1.8',
+    before: `def get_post!(id) do
+  Repo.get!(Post, id)
+end`,
+    after: `def get_post!(%Scope{} = scope, id) do
+  Repo.get_by!(Post, id: id, user_id: scope.user.id)
+end`,
+    why: 'Pass the caller’s scope into the context. The query checks ownership even when someone supplies another user’s post ID.',
+  },
+  {
+    name: 'Oban', skill: 'oban', title: 'Retrying a payment job',
+    before: `Payments.charge(order)`,
+    after: `key = "charge:#{order.id}"
+Payments.charge(order, idempotency_key: key)`,
+    why: 'Reuse the key if the job times out after a charge. Providers that honor the key can return the original payment instead of charging twice.',
+  },
+  {
+    name: 'OTP', skill: 'elixir-idioms', title: 'Running a report in the background',
+    before: `Task.start(fn -> Reports.build(id) end)`,
+    after: `task = fn -> Reports.build(id) end
+Task.Supervisor.start_child(ReportTasks, task)`,
+    why: 'Add a Task.Supervisor named ReportTasks to your supervision tree. It tracks the task through shutdown without retrying failed work.',
+  },
+];
+---
+
+<section class="examples" data-tabs="example" aria-label="Phoenix code examples">
+  <div class="tabs" aria-label="Code examples" role="tablist" hidden>
+    {examples.map(({name, skill}) => (
+      <button type="button" role="tab" id={`tab-${skill}`} aria-controls={`example-${skill}`} data-value={skill}>{name}</button>
+    ))}
+  </div>
+  <div class="panels">
+    {examples.map(({name, skill, title, before, after, why}) => {
+      const identity = getSkillIdentity(skill, skill);
+      return (
+        <div id={`example-${skill}`} class="example">
+          <h2><span class="fallback">{name}: </span>{title}</h2>
+          <div class="diff">
+            <div class="label"><span aria-hidden="true">−</span> Before</div>
+            <Code lang="elixir" themes={themes} wrap code={before} />
+          </div>
+          <div class="diff after">
+            <div class="label"><span aria-hidden="true">+</span> After</div>
+            <Code lang="elixir" themes={themes} wrap code={after} />
+          </div>
+          <div class="explanation">
+            <p>{why}</p>
+            <a href={`/skills/${skill}/`}>{identity.isCommand ? '/' : ''}{identity.claudeName} <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+</section>
+
+<style>
+  .examples {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+  }
+  .examples .tabs { padding: 6px; background: var(--surface-2); border-radius: inherit; }
+  .examples .tabs button { flex: 1; }
+  /* Size the comparison to its longest example so switching tabs never moves the page. */
+  .panels, .example { display: grid; grid-template-columns: minmax(0, 1fr); }
+  [data-ready] .example { grid-column: 1; grid-row: 1 / 5; grid-template-rows: subgrid; }
+  .example[hidden] { display: grid; visibility: hidden; }
+  h2, .explanation { padding: 20px 24px; border-top: 1px solid var(--border); }
+  h2 { margin: 0; font-size: 17px; line-height: 1.35; letter-spacing: -0.015em; font-weight: 600; }
+  .diff {
+    --signal: var(--danger);
+    padding: 14px 21px 18px;
+    background: color-mix(in oklab, var(--signal) 4%, var(--surface));
+    border-left: 3px solid var(--signal);
+  }
+  .after { --signal: var(--accent); }
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: color-mix(in oklab, var(--signal) 55%, var(--fg));
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .label span { font: 500 16px/1 var(--font-mono); }
+  .examples .diff :global(.astro-code) {
+    background: transparent !important;
+    padding: 0;
+    border: 0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .explanation { display: flex; flex-direction: column; align-items: start; justify-content: space-between; gap: 8px; }
+  .explanation p { margin: 0; color: var(--fg-soft); }
+  .explanation a { display: inline-flex; gap: 8px; align-items: center; min-height: 32px; font: 500 13px var(--font-mono); color: var(--violet); }
+  .explanation a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 600px) {
+    h2, .explanation { padding: 16px; }
+    .examples .tabs { padding: 4px; }
+    .diff { padding: 14px 13px; }
+    .examples .diff :global(.astro-code) { font-size: 12px; }
+  }
+</style>

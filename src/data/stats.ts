@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { categories } from './ironLaws';
 
 // Use process.cwd() — Astro always runs from project root in both dev and build.
 // import.meta.url is unreliable here because Vite bundles modules to different paths.
@@ -63,25 +64,6 @@ function countHookEvents(): number {
   return Object.keys(hooksJson.hooks ?? {}).length;
 }
 
-function countIronLaws(): number {
-  const claudeMd = path.join(PLUGIN_BASE, '..', '..', 'CLAUDE.md');
-  try {
-    const content = fs.readFileSync(claudeMd, 'utf-8');
-    // Carve out the Iron Laws section between its heading and the next ## heading.
-    // Using indexOf avoids JS regex `\Z` pitfall (it's literal 'Z' in JS, not EOI).
-    const start = content.indexOf('## Iron Laws Enforcement');
-    if (start === -1) return 0;
-    const rest = content.slice(start);
-    const nextHeading = rest.slice(1).match(/\n## (?!#)/);
-    const section = nextHeading ? rest.slice(0, nextHeading.index! + 1) : rest;
-    // Match numbered law items at line start: `N. **TITLE`
-    const laws = section.match(/^\d+\.\s+\*\*[A-Z@]/gm);
-    return laws ? laws.length : 0;
-  } catch {
-    return 0;
-  }
-}
-
 interface PluginManifest {
   version?: string;
   description?: string;
@@ -97,7 +79,7 @@ export const stats = {
   skills: countSkills(),
   agents: countAgents(),
   references: countReferences(),
-  ironLaws: countIronLaws(),
+  ironLaws: categories.reduce((total, category) => total + category.laws.length, 0),
   hooks: countHooks(),
   hookEvents: countHookEvents(),
   version: manifest.version ?? '0.0.0',

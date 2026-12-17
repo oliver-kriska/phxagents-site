@@ -1,80 +1,14 @@
 ---
-import fs from 'node:fs';
-import path from 'node:path';
 import DocPage from '../layouts/DocPage.astro';
 import { stats } from '../data/stats';
+import { categories, section, violationSrc } from '../data/ironLaws';
 import { getPluginSourceDate } from '../lib/sourceDates';
 import { marked } from 'marked';
 
-const ROOT = process.cwd();
-const CLAUDE_MD = path.join(ROOT, 'plugin-source', 'CLAUDE.md');
-
-let section = '';
-try {
-  const content = fs.readFileSync(CLAUDE_MD, 'utf-8');
-  const start = content.indexOf('## Iron Laws Enforcement');
-  if (start !== -1) {
-    const rest = content.slice(start);
-    const nextHeading = rest.slice(1).match(/\n## (?!#)/);
-    section = nextHeading ? rest.slice(0, nextHeading.index! + 1) : rest;
-  }
-} catch {
-  section = '';
-}
-
-// Parse the derived section into structured laws so the page can regroup them
-// by category. The plugin's CLAUDE.md appends laws chronologically, which
-// otherwise renders as repeated "### Ecto Iron Laws (continued)" headings and
-// single-item lists. Regrouping yields one clean section per category. Content
-// stays fully derived — every number, title, and body comes from plugin source.
-interface Law { n: number; titleHtml: string; bodyHtml: string }
-interface Category { label: string; slug: string; laws: Law[] }
-
-const normalizeCategory = (raw: string): string =>
-  raw.replace(/\(continued\)/i, '').replace(/iron laws?/i, '').trim();
-const slugify = (s: string): string =>
-  s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-const laws: Law[] = [];
-const order: string[] = [];
-const byCat = new Map<string, Law[]>();
-let current = '';
-let violationSrc = '';
-let inViolation = false;
-
-for (const line of section.split('\n')) {
-  const head = line.match(/^###\s+(.*)$/);
-  if (head) {
-    const label = head[1].trim();
-    if (/violation response/i.test(label)) { inViolation = true; continue; }
-    inViolation = false;
-    current = normalizeCategory(label);
-    continue;
-  }
-  if (inViolation) { violationSrc += line + '\n'; continue; }
-  const m = line.match(/^(\d+)\.\s+\*\*(.+?)\*\*\s*[-–—]?\s*(.*)$/);
-  if (m && current) {
-    const law: Law = {
-      n: Number(m[1]),
-      titleHtml: marked.parseInline(m[2].trim()) as string,
-      bodyHtml: m[3] ? (marked.parseInline(m[3].trim()) as string) : '',
-    };
-    laws.push(law);
-    if (!byCat.has(current)) { byCat.set(current, []); order.push(current); }
-    byCat.get(current)!.push(law);
-  }
-}
-
-const categories: Category[] = order.map((label) => ({
-  label,
-  slug: slugify(label),
-  laws: byCat.get(label)!,
-}));
-
-const parsed = laws.length > 0;
+const parsed = categories.length > 0;
 // Fallback to the raw rendered section if upstream format ever drifts.
 const fallbackHtml = parsed ? '' : await marked.parse(section || '## Iron Laws\n\nNot available.');
-const violationHtml = violationSrc.trim() ? await marked.parse(violationSrc.trim()) : '';
+const violationHtml = violationSrc ? await marked.parse(violationSrc) : '';
 ---
 
 <DocPage title="Iron Laws" dateModified={getPluginSourceDate('CLAUDE.md')} description={`${stats.ironLaws} non-negotiable rules enforced by the phxagents plugin.`} active="iron-laws">

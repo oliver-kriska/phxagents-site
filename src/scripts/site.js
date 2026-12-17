@@ -320,7 +320,8 @@ document.addEventListener('click', function (e) {
 
 // Copy buttons — aria-live so the "Copy" -> "Copied" text swap is announced.
 document.querySelectorAll('[data-copy]').forEach((btn) => btn.setAttribute('aria-live', 'polite'));
-document.addEventListener('click', function (e) {
+const copyTimers = new WeakMap();
+document.addEventListener('click', async function (e) {
   const btn = e.target.closest('[data-copy]');
   if (!btn) return;
   const sel = btn.getAttribute('data-copy');
@@ -335,14 +336,19 @@ document.addEventListener('click', function (e) {
     const pre = block.querySelector('pre');
     text = pre ? pre.innerText : '';
   }
-  navigator.clipboard
-    .writeText(text)
-    .then(() => {
-      const orig = btn.textContent;
-      btn.textContent = 'Copied';
-      setTimeout(() => (btn.textContent = orig), 1200);
-    })
-    .catch(() => {});
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    // Leave the command selectable when the browser denies clipboard access.
+  }
+  btn.textContent = copied ? 'Copied' : 'Failed';
+  clearTimeout(copyTimers.get(btn));
+  copyTimers.set(btn, setTimeout(() => (btn.textContent = 'Copy'), 1600));
+  if (copied && btn.dataset.runtime) {
+    window.plausible?.('Install Command Copied', { props: { runtime: btn.dataset.runtime } });
+  }
 });
 
 // Detail-page enhancements: copy buttons and heading anchors. The local table
