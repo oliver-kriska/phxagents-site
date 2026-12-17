@@ -4,8 +4,9 @@ import DocPage from '../layouts/DocPage.astro';
 import PageToc from './PageToc.astro';
 import { serpDescription, serpTitle } from '../lib/seo';
 import { getSkillIdentity } from '../lib/skillNames';
+import { skillInput } from '../lib/skillInput';
 import type { AddonEntry } from '../lib/addonEntries';
-import { RUNTIME_LABELS } from '../lib/plugins';
+import { getPlugin, RUNTIME_LABELS } from '../lib/plugins';
 
 interface PagerEntry {
   name: string;
@@ -76,48 +77,17 @@ const modelPillClass =
 const typeFilter = kind === 'agent' ? 'type=agent' : 'type=skill';
 const catalogFilter = addon ? `/catalog/?plugin=${addon.plugin.id}&${typeFilter}` : `/catalog/?${typeFilter}`;
 const markdownUrl = addon?.markdownUrl ?? `/${kind === 'agent' ? 'agents' : 'skills'}/${slug}.md`;
-const generatedName = skillIdentity?.portableName ?? name.replace(/:/g, '-');
-// Add-ons ship only to the runtimes their registry entry lists (Claude Code
-// today); the generated-edition rows below are phx's.
-const addonInvocations = addon
-  ? addon.plugin.runtimes.map((runtime) => ({
-      name: RUNTIME_LABELS[runtime],
-      href: addon.plugin.docsUrl,
-      command: addon.isCommand ? addon.displayName : `use ${name}`,
-    }))
-  : null;
-const runtimeInvocations = addonInvocations ?? (kind === 'skill' ? [
-  {
-    name: 'Claude Code',
-    href: '/install/#claude-code',
-    command: skillIdentity?.isCommand ? `/${skillIdentity.claudeName}` : `use ${name}`,
-  },
-  {
-    name: 'Amp',
-    href: '/install/amp/',
-    command: `skill: invoke → ${generatedName}`,
-  },
-  {
-    name: 'Codex',
-    href: '/install/codex/',
-    command: `$elixir-phoenix:${generatedName}`,
-  },
-  {
-    name: 'Pi',
-    href: '/install/pi/',
-    command: `/skill:${generatedName}`,
-  },
-  {
-    name: 'OpenCode',
-    href: '/install/opencode/',
-    command: `skill tool → name: "${generatedName}"`,
-  },
-  {
-    name: 'DeepSeek Harness',
-    href: '/install/dsh/',
-    command: `/${generatedName}`,
-  },
-] : []);
+const plugin = addon?.plugin ?? getPlugin('elixir-phoenix');
+const runtimeInvocations = kind === 'agent' ? [] : plugin.runtimes.map(runtime => {
+  const claude = (addon ?? skillIdentity)?.isCommand ? displayName : `use ${name}`;
+  const input = skillInput(runtime, claude, skillIdentity?.portableName ?? name);
+  return {
+    name: RUNTIME_LABELS[runtime],
+    href: addon?.plugin.docsUrl ?? (runtime === 'claude-code' ? '/install/#claude-code' : `/install/${runtime}/`),
+    command: runtime === 'amp' ? `skill: invoke → ${input}`
+      : runtime === 'opencode' ? `skill tool → name: "${input}"` : input,
+  };
+});
 
 // Structured data: breadcrumb trail + a per-entity TechArticle so each skill/agent
 // is a distinct entity. Mirrors the visible crumbs and the SoftwareApplication

@@ -12,6 +12,8 @@ export const GET: APIRoute = async () => {
   const items: {
     type: 'skill' | 'agent' | 'page';
     name: string;
+    portable?: string;
+    display?: string;
     desc: string;
     url: string;
     group: string;
@@ -22,6 +24,8 @@ export const GET: APIRoute = async () => {
       return {
         type: 'skill' as const,
         name: identity.claudeName,
+        portable: identity.portableName,
+        display: identity.isCommand ? `/${identity.claudeName}` : identity.claudeName,
         desc: entry.data.description,
         url: `/skills/${slug}/`,
         group: identity.group,
@@ -39,6 +43,7 @@ export const GET: APIRoute = async () => {
     ...[...addonSkills, ...addonAgents].map((item) => ({
       type: item.kind,
       name: item.isCommand ? item.displayName.slice(1) : item.displayName,
+      display: item.displayName,
       desc: item.description,
       url: item.url,
       group: item.plugin.id,

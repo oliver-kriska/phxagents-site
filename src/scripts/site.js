@@ -1,4 +1,5 @@
 // phxagents.dev shared client behavior — theme controls, search, navigation, and copy.
+import { searchRank } from '../lib/searchRank';
 
 function applyTheme(t) {
   if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
@@ -185,12 +186,14 @@ document.addEventListener('click', function (e) {
     if (!CORPUS) return;
     const matches = !query
       ? CORPUS.slice(0, 10)
-      : CORPUS.filter(
-          (item) =>
-            item.name.toLowerCase().includes(query) ||
-            item.desc.toLowerCase().includes(query) ||
-            item.group.toLowerCase().includes(query)
-        ).slice(0, 30);
+      : CORPUS.map(item => ({
+          item,
+          rank: searchRank(query, item.display ?? item.name, item.portable, `${item.desc} ${item.group}`),
+        }))
+          .filter(match => match.rank)
+          .sort((a, b) => b.rank - a.rank)
+          .slice(0, 30)
+          .map(match => match.item);
 
     if (status) {
       status.textContent = query
@@ -223,7 +226,7 @@ document.addEventListener('click', function (e) {
           '">' +
           (cls ? '<span class="pill pill-' + cls + '">' + escapeHtml(item.group) + '</span>' : '<span class="pill">' + escapeHtml(item.group) + '</span>') +
           '<span class="search-name">' +
-          escapeHtml(item.type === 'skill' && item.name.indexOf(':') !== -1 ? '/' + item.name : item.name) +
+          escapeHtml(item.display ?? item.name) +
           '</span>' +
           '<span class="search-desc">' +
           escapeHtml(item.desc) +
